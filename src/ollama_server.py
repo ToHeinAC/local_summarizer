@@ -163,7 +163,9 @@ def required_gib(source_host: str) -> float:
 
 
 def _serving(base: str) -> bool:
-    return _get_json(f"{base}/api/tags", timeout=1.0) is not None
+    # /api/version, not /api/tags: tags reads every manifest and took 1.3-1.6 s
+    # on this box's store, past the probe timeout, so no daemon ever "came up".
+    return _get_json(f"{base}/api/version", timeout=1.0) is not None
 
 
 def _spawn(port: int, gpu_index: int) -> subprocess.Popen | None:
