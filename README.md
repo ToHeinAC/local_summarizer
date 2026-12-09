@@ -60,6 +60,15 @@ Then open **<http://localhost:8530/smrz/>** — not `http://localhost:8530/`, wh
 returns 404. `.streamlit/config.toml` sets `baseUrlPath = "smrz"` so the app can
 be served under a path by the reverse proxy; see [Remote access](#remote-access).
 
+### Restart (pick up code changes)
+```bash
+bash .claude/skills/restart-app/scripts/restart_app.sh
+```
+
+SIGTERMs the running app on port 8530 and relaunches it detached
+(`setsid nohup`, headless, log in `/tmp/summarizer-app.log`). Safe to run whether
+or not the app is up. If a Cloudflare quick tunnel is live, its URL is kept.
+
 ## Sign-in
 The app requires a login. Set the seed passwords in `.env` before the first run:
 
