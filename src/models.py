@@ -15,20 +15,6 @@ import urllib.request
 # id -> registry entry. Tags match the PRD and the user's local `ollama list`.
 MODELS: list[dict] = [
     {
-        "id": "fast",
-        "tag": "LiquidAI/lfm2.5-1.2b-instruct:latest",
-        "label": {
-            "de": "Schnell (lfm2.5-1.2b-instruct)",
-            "en": "Fast (lfm2.5-1.2b-instruct)",
-        },
-        "speed": 3,
-        "quality": 1,
-        "note": {
-            "de": "Geringste Latenz; gut für schnelle Entwürfe.",
-            "en": "Lowest latency; good for quick drafts.",
-        },
-    },
-    {
         "id": "standard",
         "tag": "gemma4:e4b",
         "label": {"de": "Standard (gemma4:e4b)", "en": "Standard (gemma4:e4b)"},
@@ -56,29 +42,14 @@ MODELS: list[dict] = [
         "note": {"de": "Höchste Genauigkeit; am langsamsten.", "en": "Highest fidelity; slowest."},
     },
     {
-        "id": "qwen38",
-        "tag": "qwen3.8-27b:latest",
-        "label": {"de": "Qwen3.8 (27B)", "en": "Qwen3.8 (27B)"},
-        "speed": 1,
-        "quality": 3,
-        "note": {
-            "de": "Größtes Modell (27B); GPU-gepinnt am schnellsten.",
-            "en": "Largest model (27B); fastest when GPU-pinned.",
-        },
-    },
-    {
-        "id": "hybrid",
-        "tag": "qwen3.8-27b:latest",  # final summary (finalize node)
-        "map_tag": "gemma4:e4b",  # per-chunk map + reduce passes
-        "label": {
-            "de": "Hybrid (gemma4:e4b + Qwen3.8 27B)",
-            "en": "Hybrid (gemma4:e4b + Qwen3.8 27B)",
-        },
+        "id": "genauer",
+        "tag": "qwen4:35b-a3b",
+        "label": {"de": "Genauer (qwen4:35b-a3b)", "en": "More accurate (qwen4:35b-a3b)"},
         "speed": 2,
         "quality": 3,
         "note": {
-            "de": "gemma4:e4b fasst die Abschnitte zusammen, Qwen3.8 schreibt nur die Endfassung.",
-            "en": "gemma4:e4b summarizes the sections; Qwen3.8 writes only the final summary.",
+            "de": "Größtes Modell (35B MoE, 3B aktiv); auf beide GPUs verteilt.",
+            "en": "Largest model (35B MoE, 3B active); split across both GPUs.",
         },
     },
 ]
@@ -88,14 +59,14 @@ DEFAULT_MODEL_ID = "standard"
 # Context window (num_ctx) per Ollama tag: the largest that keeps the model
 # 100 % on one 24 GB RTX 4090 (pinned daemon, NUM_PARALLEL=1, measured
 # 2026-11-05). gemma4's sliding-window attention makes 128k cheap (7 GB in
-# total); qwen3:14b is capped by its trained window, the 27B by VRAM (128k
-# spills 15 % to CPU). Unknown tags get the safe default.
+# total); qwen3:14b is capped by its trained window. qwen4:35b-a3b cannot fit
+# one card at all and runs split across both (see ollama_server.host_for).
+# Unknown tags get the safe default.
 NUM_CTX: dict[str, int] = {
-    "LiquidAI/lfm2.5-1.2b-instruct:latest": 32768,
     "gemma4:e4b": 131072,
     "qwen3:14b": 40960,
     "gpt-oss:20b": 131072,
-    "qwen3.8-27b:latest": 65536,
+    "qwen4:35b-a3b": 131072,
 }
 DEFAULT_NUM_CTX = 8192
 
@@ -118,11 +89,6 @@ def get_model(model_id: str) -> dict:
     raise KeyError(f"Unknown model id: {model_id}")
 
 
-def model_tags(model: dict) -> list[str]:
-    """Every Ollama tag ``model`` needs (the hybrid also needs its ``map_tag``)."""
-    return [model["tag"], *([model["map_tag"]] if "map_tag" in model else [])]
-
-
 def installed_tags(host: str, timeout: float = 2.0) -> set[str]:
     """Return the set of model tags installed on the Ollama server.
 
@@ -142,6 +108,6 @@ def annotate_availability(host: str) -> list[dict]:
     tags = installed_tags(host)
     annotated = []
     for model in MODELS:
-        missing = [t for t in model_tags(model) if t not in tags]
+        missing = [] if model["tag"] in tags else [model["tag"]]
         annotated.append({**model, "installed": not missing, "missing": missing})
     return annotated

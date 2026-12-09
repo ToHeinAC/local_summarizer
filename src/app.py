@@ -100,7 +100,8 @@ def _sidebar(lang: str) -> None:
         else:
             st.caption(t("gpu_shared", lang, reason=gpu_status["reason"]))
         if st.button(t("clear_vram", lang), key="clear_vram_btn"):
-            unloaded = ollama_client.unload_all(ollama_server.host())
+            hosts = ollama_server.active_hosts() or {ollama_server.host()}
+            unloaded = [m for h in hosts for m in ollama_client.unload_all(h)]
             if unloaded:
                 st.success(t("vram_cleared", lang, n=len(unloaded)))
             else:
@@ -209,6 +210,11 @@ def _run(uploaded, opts: dict, model: dict, lang: str) -> None:
     data = uploaded.getvalue()
     _log_job_start(uploaded.name, data, opts, model)
     started = time.monotonic()
+    # One card if the model fits, every GPU if it must (ollama_server.host_for).
+    # Free the other daemon of ours first, so the two never fight over VRAM.
+    host = ollama_server.host_for(model["tag"])
+    for other in ollama_server.active_hosts() - {host}:
+        ollama_client.unload_all(other)
     try:
         result = agent.run(
             filename=uploaded.name,
@@ -216,7 +222,7 @@ def _run(uploaded, opts: dict, model: dict, lang: str) -> None:
             template_id=opts["template_id"],
             model_id=model["id"],
             target_language=opts["language"],
-            host=ollama_server.host(),
+            host=host,
             ocr_model=CFG.ocr_model,
             rewrite_model=CFG.rewrite_model,
             pdf_dpi=CFG.pdf_dpi,

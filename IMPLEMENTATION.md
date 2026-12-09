@@ -5,7 +5,7 @@ detail lives in [docs/](docs/). See [PRD.md](PRD.md) for goals and
 [AGENTS.md](AGENTS.md) for collaboration rules.
 
 ## Status
-All planned features implemented and tested (196 tests passing). End-to-end
+All planned features implemented and tested (199 tests passing). End-to-end
 verified against a live Ollama server, including OCR of a scanned PDF. The app
 does one thing: summarize a document.
 
@@ -153,9 +153,10 @@ of the agent and ingestion layers. Details: [docs/architecture.md](docs/architec
 - **Theme**: Forest palette (green/cream), Inter + Libre Baskerville, ported
   from the same repo. Colors are duplicated in `.streamlit/config.toml` and
   `theme.FOREST` and must stay in sync. See [docs/ui.md](docs/ui.md).
-- **Models**: `LiquidAI/lfm2.5-1.2b-instruct:latest` (fast), `gemma4:e4b` (standard, default),
-  `qwen3:14b` (smarter), `gpt-oss:20b` (accurate), `qwen3.8-27b` (largest, 27B —
-  a local `ollama create` of a GGUF, not a registry pull). Tags match `ollama list`.
+- **Models**: `gemma4:e4b` (standard, default), `qwen3:14b` (smarter),
+  `gpt-oss:20b` (accurate), `qwen4:35b-a3b` (*Genauer*, 35B MoE). Schnell
+  (lfm2.5), Qwen3.8 27B and the gemma4+Qwen3.8 hybrid were dropped on
+  2026-12-09, and with them the `map_tag` path. Tags match `ollama list`.
   Uninstalled models are flagged in the UI. See [docs/models.md](docs/models.md).
 - **GPU pinning**: every LLM call this app makes — summarization, OCR, the
   per-page Markdown rewrite, and VRAM eviction — goes through
@@ -164,7 +165,10 @@ of the agent and ingestion layers. Details: [docs/architecture.md](docs/architec
   the shared system daemon if pinning is off, remote, or impossible. Splitting
   a model's layers across both GPUs costs a cross-device hop per token and no
   extra speed (94 → 170 tok/s pinned vs split, measured on this box's two RTX
-  4090s). Ported from
+  4090s). Per model, as in the sibling `local-llm-testing` GUI: a model too big
+  for one card (qwen4:35b-a3b, 36 GB) gets `ollama_server.host_for(tag)` → a
+  second daemon of ours spanning both GPUs (`OLLAMA_SPLIT_PORT`, 11436,
+  `NUM_PARALLEL=1`), 129 tok/s; the other daemon is emptied before each job. Ported from
   [KB_BS_local-wiki-he](https://github.com/ToHeinAC/KB_BS_local-wiki-he)
   (Apache-2.0). See [docs/gpu.md](docs/gpu.md).
 - **PDF export**: `fpdf2` (pure Python). Uses a system DejaVu Unicode font when

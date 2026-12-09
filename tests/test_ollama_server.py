@@ -19,6 +19,8 @@ def _fresh(monkeypatch):
     """Drop the per-process cache; never let a test reach a real daemon or GPU."""
     monkeypatch.setattr(ollama_server, "_state", None)
     monkeypatch.setattr(ollama_server, "_proc", None)
+    monkeypatch.setattr(ollama_server, "_split_state", None)
+    monkeypatch.setattr(ollama_server, "_split_proc", None)
     monkeypatch.setattr(ollama_server, "_serving", lambda base, **k: False)
     monkeypatch.setattr(ollama_server, "_get_json", lambda url, timeout=3.0: None)
     monkeypatch.setattr(gpu_placement, "gpus", lambda: [
@@ -27,6 +29,7 @@ def _fresh(monkeypatch):
     ])
     monkeypatch.delenv("OLLAMA_PIN_GPU", raising=False)
     monkeypatch.delenv("OLLAMA_PIN_PORT", raising=False)
+    monkeypatch.delenv("OLLAMA_SPLIT_PORT", raising=False)
     monkeypatch.setenv("OLLAMA_HOST", "http://localhost:11434")
 
 
@@ -96,6 +99,10 @@ def test_pinning_off_uses_the_configured_host(monkeypatch):
     _spawns(monkeypatch)
     status = ollama_server.status()
     assert status["host"] == "http://localhost:11434" and not status["pinned"]
+    # Not pinned => no daemon of ours at all, not even for a model > one card.
+    monkeypatch.setattr(ollama_server, "model_gib", lambda tag, host: 40.0)
+    assert ollama_server.host_for("big:35b") == "http://localhost:11434"
+    assert ollama_server.active_hosts() == set()
 
 
 def test_a_model_too_big_for_one_card_stays_on_the_shared_daemon(monkeypatch):
@@ -175,6 +182,61 @@ def test_resolution_is_cached_for_the_process(monkeypatch):
     monkeypatch.setattr(ollama_server, "_spawn", _counted)
     first, second = ollama_server.host(), ollama_server.host()
     assert first == second and len(calls) == 1
+
+
+# --- per-model placement: one card if it fits, split only when it must ------
+
+def _sized(monkeypatch, gib: float) -> None:
+    monkeypatch.setattr(ollama_server, "model_gib", lambda tag, host: gib)
+
+
+def test_a_model_that_fits_one_card_uses_the_pinned_daemon(monkeypatch):
+    seen = _spawns(monkeypatch)
+    _sized(monkeypatch, 9.6)
+    assert ollama_server.host_for("gemma4:e4b") == ollama_server.host()
+    assert seen["gpu_index"] == 1, "only the pinned daemon was started"
+    assert ollama_server.active_hosts() == {ollama_server.host()}
+
+
+def test_a_model_too_big_for_one_card_gets_a_daemon_across_all_gpus(monkeypatch):
+    spawned: list = []
+
+    def _fake_spawn(port, gpu_index):
+        spawned.append((port, gpu_index))
+        return _FakeProc()
+
+    monkeypatch.setattr(ollama_server, "_spawn", _fake_spawn)
+    monkeypatch.setattr(ollama_server, "_wait_until_serving", lambda p, base, timeout_s: True)
+    _sized(monkeypatch, 35.4)  # qwen4:35b-a3b: no 24 GB card holds it
+    host = ollama_server.host_for("qwen4:35b-a3b")
+    assert host == f"http://127.0.0.1:{ollama_server.DEFAULT_SPLIT_PORT}"
+    assert spawned == [(ollama_server.DEFAULT_PORT, 1), (ollama_server.DEFAULT_SPLIT_PORT, None)]
+    assert ollama_server.active_hosts() == {ollama_server.host(), host}
+    ollama_server.stop()
+    assert ollama_server._split_proc is None and ollama_server._proc is None
+
+
+def test_a_split_daemon_that_never_comes_up_falls_back(monkeypatch):
+    _spawns(monkeypatch)
+    ollama_server.status()  # pinned daemon up
+    _spawns(monkeypatch, comes_up=False)
+    _sized(monkeypatch, 35.4)
+    assert ollama_server.host_for("qwen4:35b-a3b") == "http://localhost:11434"
+    # The shared daemon is never ours: nothing may evict other apps' models there.
+    assert ollama_server.active_hosts() == {ollama_server.host()}
+
+
+def test_split_daemon_env_spans_every_gpu(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(ollama_server.shutil, "which", lambda name: "/usr/bin/ollama")
+    monkeypatch.setattr(ollama_server.subprocess, "Popen",
+                        lambda cmd, env, **k: seen.update(env) or _FakeProc())
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0")  # a stale filter must not leak in
+    ollama_server._spawn(11436, None)
+    assert "CUDA_VISIBLE_DEVICES" not in seen
+    assert seen["OLLAMA_NUM_PARALLEL"] == "1" and seen["OLLAMA_SCHED_SPREAD"] == "0"
+    assert seen["OLLAMA_VULKAN"] == "0" and seen["CUDA_DEVICE_ORDER"] == "PCI_BUS_ID"
+    assert seen["OLLAMA_HOST"] == "127.0.0.1:11436"
 
 
 # --- shutdown -----------------------------------------------------------------

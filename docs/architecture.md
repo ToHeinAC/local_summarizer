@@ -51,7 +51,10 @@ use and is covered by tests.
 `Config.ollama_host` directly, and passes the result into every `host=`
 parameter above (`agent.run`, `annotate_availability`, `ollama_client.unload_all`).
 That resolves to a second Ollama daemon pinned to a single GPU when one is
-free, falling back to the shared system daemon otherwise. See [gpu.md](gpu.md).
+free, falling back to the shared system daemon otherwise. `agent.run` gets
+`ollama_server.host_for(model tag)` instead: the same pinned daemon, unless the
+model is too big for one card, then a daemon of ours spanning every GPU.
+See [gpu.md](gpu.md).
 
 ## Progress reporting
 One callback for the whole run. `agent.run()` receives

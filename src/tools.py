@@ -9,7 +9,7 @@ from src.models import num_ctx
 # Upper bound on one answer: the 2-page template is ~2000 tokens, map notes on
 # a 90k-char part reach ~3400. Guards against a runaway repetition loop.
 NUM_PREDICT = 6144
-# Thinking models (qwen3.8, qwen3, gemma4) otherwise spend thousands of hidden
+# Thinking models (qwen4, qwen3, gemma4) otherwise spend thousands of hidden
 # tokens reasoning before answering: ~4x slower, and the budget can run out
 # mid-thought, leaving an empty answer. Summarizing needs no chain of thought.
 REASONING = False

@@ -37,6 +37,8 @@ def anon(monkeypatch, tmp_path):
     monkeypatch.setattr("src.auth.DATA_ROOT", tmp_path)
     monkeypatch.setattr("src.ollama_server.host", lambda: FAKE_GPU_STATUS["host"])
     monkeypatch.setattr("src.ollama_server.status", lambda: FAKE_GPU_STATUS)
+    monkeypatch.setattr("src.ollama_server.host_for", lambda tag: FAKE_GPU_STATUS["host"])
+    monkeypatch.setattr("src.ollama_server.active_hosts", lambda: set())
     monkeypatch.setenv("SEED_PW_HEIN", "hein-test-pw")
     monkeypatch.setenv("SEED_PW_GAST", GAST_PW)
     return AppTest.from_file(APP_FILE).run()
@@ -168,6 +170,20 @@ def test_summarize_converts_and_summarizes_in_one_pass(at, monkeypatch):
         ".docx herunterladen",
         ".pdf herunterladen",
     }
+
+
+def test_summarize_routes_the_model_to_its_daemon_and_frees_the_other(at, monkeypatch):
+    """A model too big for one card runs on the split daemon; the pinned one is emptied."""
+    calls, unloaded = {}, []
+    monkeypatch.setattr("src.ollama_server.host_for", lambda tag: f"http://split/{tag}")
+    monkeypatch.setattr("src.ollama_server.active_hosts",
+                        lambda: {"http://pinned", "http://split/gemma4:e4b"})
+    monkeypatch.setattr("src.ollama_client.unload_all", lambda host: unloaded.append(host) or [])
+    monkeypatch.setattr("src.agent.run", lambda **kw: calls.update(kw) or "# ok")
+    at.file_uploader[0].set_value(SAMPLE_UPLOAD).run()
+    next(b for b in at.button if b.label == "Zusammenfassen").click().run()
+    assert calls["host"] == "http://split/gemma4:e4b"
+    assert unloaded == ["http://pinned"]
 
 
 def test_precision_selectbox_switches_to_the_per_page_rewrite(at, monkeypatch):

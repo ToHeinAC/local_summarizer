@@ -74,7 +74,41 @@ shows it (`Ollama · GPU 1 (pinned)`, or `Ollama · shared daemon (…reason…)
 
 **What the child gets:** `CUDA_VISIBLE_DEVICES` + `CUDA_DEVICE_ORDER` from
 `cuda_env()`, `OLLAMA_VULKAN=0`, `OLLAMA_NUM_PARALLEL=1`,
-`OLLAMA_HOST=127.0.0.1:<port>`, and `OLLAMA_MODELS` from `find_models_dir()`.
+`OLLAMA_SCHED_SPREAD=0`, `OLLAMA_HOST=127.0.0.1:<port>`, and `OLLAMA_MODELS`
+from `find_models_dir()`.
+
+**Health probe is `/api/version`, not `/api/tags`.** With this box's store
+(215 blobs) a fresh daemon took 1.3–1.6 s to answer `/api/tags`, past the
+probe's 1 s timeout, so until 2026-12-09 no daemon ever "came up" and the app
+silently ran on the shared daemon. `/api/version` answers in microseconds.
+
+## Per model: one card if it fits, every GPU if it must
+
+The policy above is applied per summarization model, as the sibling
+[`local-llm-testing`](https://github.com/ToHeinAC/local-llm-testing) GUI's
+"GPU placement: auto" does. `app._run()` asks `ollama_server.host_for(tag)`:
+
+```
+host_for(tag) ─┬─ no pinned daemon (off / remote / failed)?   → host(), as before
+               ├─ blob + 1 GiB overhead + 1 GiB headroom ≤ largest card total?
+               │                                              → pinned daemon (:11435)
+               └─ else → split daemon (:11436, OLLAMA_SPLIT_PORT): our own
+                         `ollama serve` with every GPU visible, NUM_PARALLEL=1;
+                         adopted if already up; down → configured OLLAMA_HOST
+```
+
+The comparison uses the card's *total* memory, because the pinned card's free
+memory already excludes what our own daemon holds. Only `qwen4:35b-a3b`
+(36 GB) takes the split branch today: on two cards it runs 100 % in VRAM at
+`num_ctx` 131072 (~14 GB per card) and decodes at 129 tok/s. Why not the shared
+daemon: its four slots each allocate the window, and evicting there would hit
+the box's other apps.
+
+Before each job `app._run()` unloads every model from the *other* daemon of
+ours (`active_hosts()`; it never contains the shared daemon), so e.g. a
+still-resident gemma4 on the pinned card cannot squeeze qwen4's split. The
+whole job — OCR, rewrite, summary — runs on the one host. **Clear CUDA memory**
+empties every daemon of ours.
 
 **Finding the model store** is deliberately "the candidate with the most
 manifests", not "the first that exists": `~/.ollama/models` can exist empty

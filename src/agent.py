@@ -16,7 +16,6 @@ from src.extract import to_markdown
 from src.i18n import DEFAULT_LANG, t
 from src.language import detect_language
 from src.models import get_model, num_ctx
-from src.ollama_client import unload
 from src.prompts import (
     BRIEF_PROMPT,
     CONTENT_FULL,
@@ -62,7 +61,6 @@ class SummaryState(TypedDict, total=False):
     target_language: str
     template_id: str
     model_tag: str
-    map_model_tag: str  # cheaper model for map/reduce; hybrid models only
     host: Optional[str]
     ocr_model: str
     rewrite_model: str
@@ -115,15 +113,6 @@ def _llm(state: SummaryState):
     return make_llm(state["model_tag"], state.get("host"))
 
 
-def _map_tag(state: SummaryState) -> str:
-    """Tag for the per-chunk passes: the hybrid's small model, else the main one."""
-    return state.get("map_model_tag") or state["model_tag"]
-
-
-def _map_llm(state: SummaryState):
-    return make_llm(_map_tag(state), state.get("host"))
-
-
 def _lang(state: SummaryState) -> str:
     return state.get("ui_lang", DEFAULT_LANG)
 
@@ -163,7 +152,7 @@ def _chunk(state: SummaryState, config) -> dict:
     if len(text) <= input_chars(state["model_tag"]):
         chunks = [text]
     else:
-        chunks = split_text(text, input_chars(_map_tag(state)))
+        chunks = split_text(text, input_chars(state["model_tag"]))
     _progress(config, 0.42, t("split", _lang(state), count=len(chunks)))
     return {"chunks": chunks}
 
@@ -173,7 +162,7 @@ def _map(state: SummaryState, config) -> dict:
     chunks = state["chunks"]
     if len(chunks) == 1:
         return {"chunk_summaries": chunks, "brief": ""}
-    llm = _map_llm(state)
+    llm = _llm(state)
     lang = _lang(state)
     _progress(config, 0.43, t("overview", lang))
     brief = run_prompt(llm, BRIEF_PROMPT.format(head=state["text"][:BRIEF_CHARS]))
@@ -194,7 +183,7 @@ def _join(summaries: list[str]) -> str:
 def _reduce(state: SummaryState, config) -> dict:
     """Merge note sets hierarchically until they fit one finalize prompt."""
     summaries = state["chunk_summaries"]
-    llm = _map_llm(state)
+    llm = _llm(state)
     budget = input_chars(state["model_tag"])
     _progress(config, 0.85, t("reducing", _lang(state)))
     while len(summaries) > 1 and len(_join(summaries)) > budget:
@@ -222,8 +211,6 @@ def _finalize(state: SummaryState, config) -> dict:
     target = state.get("target_language", "auto")
     code = state["source_language"] if target == "auto" else target
     _progress(config, 0.90, t("finalizing", _lang(state)))
-    if state.get("map_model_tag") and len(state["chunks"]) > 1:
-        unload(state["map_model_tag"], state.get("host"))  # free VRAM for the final model
     overview, kind, content = _final_content(state)
     language = LANGUAGE_LABELS.get(code, code)
     focus = state.get("focus")
@@ -305,7 +292,6 @@ def run(
         "target_language": target_language,
         "template_id": template_id,
         "model_tag": model["tag"],
-        "map_model_tag": model.get("map_tag", ""),
         "host": host,
         "ocr_model": ocr_model,
         "rewrite_model": rewrite_model,

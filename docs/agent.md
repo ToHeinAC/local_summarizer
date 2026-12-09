@@ -47,8 +47,7 @@ min( (num_ctx - RESERVED_TOKENS) * MIN_CHARS_PER_TOKEN ,   # never truncated
    ("part 2 of 5"). The answer is structured **notes**, not prose, under fixed
    headings (Objective and scope / Method and data / Results / Conclusions /
    Recommendations and measures / Referenced documents) — exactly what the four
-   templates draw on. Uses `map_model_tag` for the hybrid (see
-   [models.md](models.md)). Progress 0.43→0.80.
+   templates draw on. Progress 0.43→0.80.
 4. **reduce** — only when the joined notes exceed `input_chars(final model)`;
    merges them with `REDUCE_PROMPT` in batches of `REDUCE_BATCH=8` until they
    fit. With a 128k window this practically never runs (5 parts of notes ≈

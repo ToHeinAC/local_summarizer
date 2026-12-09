@@ -34,9 +34,9 @@ there is no in-app exit button, so stop the server from the terminal
 - Pull at least the default summarization model:
   ```bash
   ollama pull gemma4:e4b        # standard (default)
-  ollama pull LiquidAI/lfm2.5-1.2b-instruct   # fast
   ollama pull qwen3:14b         # smarter
   ollama pull gpt-oss:20b       # accurate
+  ollama pull qwen4:35b-a3b     # more accurate (36 GB; runs across both GPUs)
   ```
   The UI greys out and warns about any model that is not installed.
 - To summarize **PDFs**, also pull the OCR model:

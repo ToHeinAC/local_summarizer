@@ -13,7 +13,6 @@ def recorder(monkeypatch):
         return f"OUT{len(prompts)}"
 
     monkeypatch.setattr(agent, "make_llm", lambda *a, **k: object())
-    monkeypatch.setattr(agent, "unload", lambda *a, **k: None)
     monkeypatch.setattr(agent, "run_prompt", fake_run_prompt)
     return prompts
 
@@ -43,14 +42,14 @@ def test_split_text_balanced_chunks_cover_everything():
 
 def test_input_chars_follows_the_model_window(monkeypatch):
     monkeypatch.setattr(agent, "MAX_INPUT_TOKENS", 10**9)
-    small = agent.input_chars("LiquidAI/lfm2.5-1.2b-instruct:latest")  # 32k window
+    small = agent.input_chars("qwen3:14b")  # 40k window
     large = agent.input_chars("gemma4:e4b")  # 128k window
     assert large > 3 * small
     assert small > 0
 
 
 def test_run_short_text_single_pass(recorder):
-    summary = agent.run(text="A short document.", template_id="bullets", model_id="fast")
+    summary = agent.run(text="A short document.", template_id="bullets", model_id="standard")
     # Single chunk => map is a no-op, reduce skipped, one finalize call.
     assert len(recorder) == 1
     assert summary == "OUT1"
@@ -60,7 +59,7 @@ def test_run_return_markdown_yields_summary_and_converted_text(recorder):
     summary, markdown = agent.run(
         text="A short document.",
         template_id="bullets",
-        model_id="fast",
+        model_id="standard",
         return_markdown=True,
     )
     assert summary == "OUT1"
@@ -76,7 +75,7 @@ def test_whole_document_in_one_prompt_when_it_fits(recorder):
 
 
 def test_long_text_gets_overview_then_notes_then_final(recorder, small_budget):
-    summary = agent.run(text="A" * 15000, template_id="bullets", model_id="fast")
+    summary = agent.run(text="A" * 15000, template_id="bullets", model_id="standard")
     # 1 overview + 3 map notes + 1 finalize; the short notes need no reduce.
     assert len(recorder) == 5
     brief, *maps, final = recorder
@@ -100,14 +99,14 @@ def test_reduce_runs_only_when_the_notes_overflow(monkeypatch, small_budget):
 
     monkeypatch.setattr(agent, "make_llm", lambda *a, **k: object())
     monkeypatch.setattr(agent, "run_prompt", long_notes)
-    agent.run(text="A" * 15000, template_id="bullets", model_id="fast")
+    agent.run(text="A" * 15000, template_id="bullets", model_id="standard")
     # overview + 3 map + 1 reduce + finalize
     assert len(prompts) == 6
 
 
 def test_empty_text_raises(recorder):
     with pytest.raises(ValueError):
-        agent.run(text="   ", template_id="bullets", model_id="fast")
+        agent.run(text="   ", template_id="bullets", model_id="standard")
 
 
 def test_progress_reaches_completion(recorder):
@@ -115,7 +114,7 @@ def test_progress_reaches_completion(recorder):
     agent.run(
         text="A short document.",
         template_id="bullets",
-        model_id="fast",
+        model_id="standard",
         on_progress=lambda frac, label: events.append((frac, label)),
     )
     fractions = [f for f, _ in events]
@@ -129,7 +128,7 @@ def test_progress_never_decreases_through_pdf_conversion(recorder, pdf_bytes, st
         filename="report.pdf",
         data=pdf_bytes,
         template_id="bullets",
-        model_id="fast",
+        model_id="standard",
         on_progress=lambda frac, label: events.append(frac),
     )
     assert events == sorted(events), f"progress bar ran backwards: {events}"
@@ -137,7 +136,7 @@ def test_progress_never_decreases_through_pdf_conversion(recorder, pdf_bytes, st
 
 
 def test_pdf_is_converted_to_markdown_before_summarizing(recorder, pdf_bytes, stub_ollama):
-    agent.run(filename="report.pdf", data=pdf_bytes, template_id="bullets", model_id="fast")
+    agent.run(filename="report.pdf", data=pdf_bytes, template_id="bullets", model_id="standard")
     assert stub_ollama.rewritten, "the PDF must be converted to Markdown first"
     # The finalize prompt receives the converted Markdown, not the raw text layer.
     assert "# Rewritten" in recorder[-1]
@@ -149,14 +148,14 @@ def test_fast_pdf_skips_the_per_page_rewrite(recorder, pdf_bytes, stub_ollama):
         filename="report.pdf",
         data=pdf_bytes,
         template_id="bullets",
-        model_id="fast",
+        model_id="standard",
         fast=True,
     )
     assert not stub_ollama.rewritten, "fast mode must not LLM-rewrite digital pages"
 
 
 def test_explicit_target_language_in_finalize_prompt(recorder):
-    agent.run(text="A short document.", template_id="bullets", model_id="fast", target_language="de")
+    agent.run(text="A short document.", template_id="bullets", model_id="standard", target_language="de")
     assert "German" in recorder[-1]
 
 
@@ -164,46 +163,14 @@ def test_auto_language_detected_for_finalize(recorder):
     agent.run(
         text="This is clearly written in the English language for testing.",
         template_id="bullets",
-        model_id="fast",
+        model_id="standard",
     )
     assert "English" in recorder[-1]
 
 
-def test_hybrid_uses_small_model_for_chunks_and_big_for_final(monkeypatch, small_budget):
-    built: list[str] = []
-    llms: dict[str, object] = {}
-
-    def fake_make_llm(tag, host=None):
-        built.append(tag)
-        return llms.setdefault(tag, type("L", (), {"tag": tag})())
-
-    used: list[tuple[str, str]] = []
-    unloaded: list[str] = []
-    monkeypatch.setattr(agent, "make_llm", fake_make_llm)
-    monkeypatch.setattr(agent, "run_prompt", lambda llm, p: (used.append((llm.tag, p)), "X")[1])
-    monkeypatch.setattr(agent, "unload", lambda tag, host=None: unloaded.append(tag))
-
-    agent.run(text="A" * 15000, template_id="bullets", model_id="hybrid")
-    tags = [tag for tag, _ in used]
-    # overview + 3 map on the small model, then one finalize on the big one.
-    assert tags == ["gemma4:e4b"] * 4 + ["qwen3.8-27b:latest"]
-    assert unloaded == ["gemma4:e4b"]
-
-
-def test_hybrid_single_chunk_goes_straight_to_big_model(monkeypatch):
-    used: list[str] = []
-    unloaded: list[str] = []
-    monkeypatch.setattr(agent, "make_llm", lambda tag, host=None: tag)
-    monkeypatch.setattr(agent, "run_prompt", lambda llm, p: (used.append(llm), "X")[1])
-    monkeypatch.setattr(agent, "unload", lambda tag, host=None: unloaded.append(tag))
-    agent.run(text="Short.", template_id="bullets", model_id="hybrid")
-    assert used == ["qwen3.8-27b:latest"]
-    assert unloaded == []
-
-
 def test_focus_reaches_every_map_call_and_the_finalize(recorder, small_budget):
     focus = "Werden die Grenzwerte eingehalten?"
-    agent.run(text="A" * 15000, template_id="bullets", model_id="fast", focus=f"  {focus}\n")
+    agent.run(text="A" * 15000, template_id="bullets", model_id="standard", focus=f"  {focus}\n")
     brief, *maps, final = recorder
     assert focus not in brief, "the overview describes the document, not the focus"
     assert all(focus in prompt for prompt in maps)
@@ -211,5 +178,5 @@ def test_focus_reaches_every_map_call_and_the_finalize(recorder, small_budget):
 
 
 def test_no_focus_adds_no_focus_block(recorder):
-    agent.run(text="A short document.", template_id="bullets", model_id="fast", focus="   ")
+    agent.run(text="A short document.", template_id="bullets", model_id="standard", focus="   ")
     assert "FOCUS" not in recorder[0]

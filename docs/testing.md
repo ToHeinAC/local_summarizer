@@ -3,7 +3,7 @@
 Run: `uv run pytest`. Tests are fully offline — the summarizer LLM, the
 conversion/OCR calls, the model-availability query and GPU/daemon discovery
 (`nvidia-smi`, `ollama serve`) are all monkeypatched, so no Ollama server, GPU
-or network is required. 196 tests total (under the 200 cap).
+or network is required. 199 tests total (under the 200 cap).
 
 | File | Covers |
 |---|---|
@@ -13,12 +13,12 @@ or network is required. 196 tests total (under the 200 cap).
 | `test_md_convert.py` | text-layer detection, U+FFFE hyphen rejoin, OCR prompt selection, DOCX headings/lists/tables/order, VRAM unload, page progress |
 | `test_theme.py` | palette keys, CSS `<style>` block, font imports, icon-font guard |
 | `test_language.py` | English/German detection, fallbacks |
-| `test_models.py` | registry shape, default, availability annotation, unreachable server, a measured `num_ctx` for every tag |
+| `test_models.py` | exactly the four models, registry shape, default, availability annotation, unreachable server, a measured `num_ctx` for every tag |
 | `test_templates.py` | exactly the four report types, default, length targets, objective/method sections, `detailed` cites and lists references, `action_items` ends in measures |
 | `test_agent.py` | balanced line-aligned chunk split, window-sized budget, whole document in one prompt when it fits, overview → notes → final, reduce only on overflow, progress monotonicity, Markdown-first ingest, `fast=True` skips the per-page rewrite, `return_markdown` tuple, focus reaches map + finalize (and adds nothing when blank), language resolution, empty input |
 | `test_export.py` | md/docx/pdf output validity, unicode, exporters registry |
 | `test_gpu_placement.py` | nvidia-smi parsing, single-GPU pin/split policy, `cuda_env` |
-| `test_ollama_server.py` | pinned-daemon resolution (fail-open paths, adoption, caching), model-store discovery, VRAM size estimate |
+| `test_ollama_server.py` | pinned-daemon resolution (fail-open paths, adoption, caching), per-model routing to the split daemon (`host_for`, `active_hosts`, its env), model-store discovery, VRAM size estimate |
 | `test_auth.py` | env-seeded store, hashed (never plaintext) storage, wrong password, unknown user, missing seed, corrupt/missing store |
 | `test_usage.py`, `test_usage_stats.py`, `test_usage_chart.py` | usage log append/read, aggregation per day/user, fixed user colors, plotly figure |
 | `test_app.py` | UI helpers, accepted formats, config wiring, theme availability, the GUI-language toggle, usage logging and the T. Hein-only statistics panel, and the single-window upload→summary flow via `AppTest` |
