@@ -30,15 +30,15 @@ from src.prompts import (
     REDUCE_PROMPT,
 )
 from src.templates import get_template
-from src.tools import NUM_PREDICT, make_llm, run_prompt
+from src.tools import make_llm, num_predict, run_prompt
 
 # Source text per prompt is sized from the model's window (models.NUM_CTX), not
 # a fixed character count. MAX_INPUT_TOKENS caps it for summary quality: one
 # answer holds only a few thousand tokens of notes, so bigger parts lose more
 # (StrlSchV: 113 of 200 §§ reach the notes with 32k parts, 49 with 120k).
-# RESERVED_TOKENS covers the prompt, the overview and the answer.
+# PROMPT_TOKENS covers the prompt text and the overview.
 MAX_INPUT_TOKENS = 32768
-RESERVED_TOKENS = NUM_PREDICT + 2048
+PROMPT_TOKENS = 2048
 # Measured 3.0-3.5 chars/token on German reports (~4 on English prose); the
 # quality cap uses the typical rate. The hard window uses the worst case:
 # Ollama silently drops the start of a prompt that exceeds num_ctx.
@@ -75,7 +75,8 @@ class SummaryState(TypedDict, total=False):
 
 def input_chars(tag: str) -> int:
     """Characters of source text one prompt to ``tag`` may safely carry."""
-    never_truncated = (num_ctx(tag) - RESERVED_TOKENS) * MIN_CHARS_PER_TOKEN
+    reserved = num_predict(tag) + PROMPT_TOKENS
+    never_truncated = (num_ctx(tag) - reserved) * MIN_CHARS_PER_TOKEN
     return int(min(never_truncated, MAX_INPUT_TOKENS * CHARS_PER_TOKEN))
 
 

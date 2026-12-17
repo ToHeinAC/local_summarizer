@@ -42,9 +42,9 @@ def test_split_text_balanced_chunks_cover_everything():
 
 def test_input_chars_follows_the_model_window(monkeypatch):
     monkeypatch.setattr(agent, "MAX_INPUT_TOKENS", 10**9)
-    small = agent.input_chars("qwen3:14b")  # 40k window
+    small = agent.input_chars("inkling-2-mini:26b-a5b")  # 64k window, larger answer reserve
     large = agent.input_chars("gemma4:e4b")  # 128k window
-    assert large > 3 * small
+    assert large > 2 * small
     assert small > 0
 
 

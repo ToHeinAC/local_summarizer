@@ -6,3 +6,25 @@ def test_make_llm_disables_reasoning_and_uses_the_model_window():
     assert llm.reasoning is False
     assert llm.num_ctx == models.num_ctx("qwen4:35b-a3b")
     assert llm.num_predict == tools.NUM_PREDICT
+
+
+def test_inkling_thinks_low_with_its_own_budget_and_no_draft(monkeypatch):
+    """think=False only hides Inkling's reasoning, which then eats the whole answer."""
+    sent = {}
+
+    def fake_chat(self, **params):
+        sent.update(params)
+        yield {"message": {"role": "assistant", "content": "ok"}, "done": True, "done_reason": "stop"}
+
+    monkeypatch.setattr("ollama.Client.chat", fake_chat)
+    tag = models.get_model("smarter")["tag"]
+    assert tag == "inkling-2-mini:26b-a5b"
+    assert tools.run_prompt(tools.make_llm(tag, "http://127.0.0.1:1"), "hi") == "ok"
+    assert sent["think"] == "low"
+    assert sent["options"] == {
+        "temperature": 1.0,
+        "num_ctx": models.num_ctx(tag),
+        "num_predict": tools.num_predict(tag),
+        "draft_num_predict": 0,
+    }
+    assert tools.num_predict(tag) > tools.num_predict("gemma4:e4b") == tools.NUM_PREDICT

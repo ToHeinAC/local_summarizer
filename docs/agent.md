@@ -6,7 +6,8 @@ wraps `ChatOllama`. All prompts are constants in `src/prompts.py`.
 ## Context window and prompt budget
 `make_llm` sets `num_ctx=models.num_ctx(tag)` — a per-model window measured to
 keep the model 100 % on one 24 GB RTX 4090 (see [models.md](models.md)) — and
-`num_predict=tools.NUM_PREDICT` (6144) as a guard against runaway repetition.
+`num_predict=tools.num_predict(tag)` (6144; 16384 for Inkling, whose reasoning
+counts against it) as a guard against runaway repetition.
 gemma4:e4b gets the full **131072** tokens: its sliding-window attention keeps
 that at ~7 GB VRAM in total. The earlier blanket `num_ctx=8192` fixed a real
 slowdown (128k × `NUM_PARALLEL=4` on the shared daemon spilling across both
@@ -16,11 +17,11 @@ window costs only VRAM, and prefill runs at ~8–13k tokens/s.
 How much source text goes into one prompt is `agent.input_chars(tag)`:
 
 ```
-min( (num_ctx - RESERVED_TOKENS) * MIN_CHARS_PER_TOKEN ,   # never truncated
+min( (num_ctx - reserved) * MIN_CHARS_PER_TOKEN ,   # never truncated
      MAX_INPUT_TOKENS * CHARS_PER_TOKEN )                  # quality cap
 ```
 
-- `RESERVED_TOKENS = NUM_PREDICT + 2048` — prompt text, overview, answer.
+- `reserved = num_predict(tag) + PROMPT_TOKENS` (2048) — prompt text, overview, answer.
 - `MIN_CHARS_PER_TOKEN = 2.5` guards the hard limit. **Ollama silently drops
   the start of a prompt that exceeds `num_ctx`** (measured: a 128k-token
   prompt came back as 65k evaluated tokens, no error), so this side must be
@@ -84,7 +85,7 @@ overview describes the document, and reduce keeps every fact anyway.
 - **Plain text, no LaTeX, no bold** (`_PLAIN`): gemma otherwise writes
   `$\text{Ra-226}$`, which the md/docx/pdf exporters print literally.
 - **Headings only in the target language**: otherwise "Zielsetzung (Objective)".
-- `temperature=0.2`: at gemma's default 1.0 map notes had up to 6 duplicate
+- `temperature=0.2` (Inkling: 1.0, see [models.md](models.md)): at gemma's default 1.0 map notes had up to 6 duplicate
   lines and 90 `$` signs per part; at 0.2 with the "never repeat" rule 0–1 and
   0–2. `repeat_penalty=1.1` made no difference and is not set.
 

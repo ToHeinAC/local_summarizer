@@ -34,7 +34,7 @@ there is no in-app exit button, so stop the server from the terminal
 - Pull at least the default summarization model:
   ```bash
   ollama pull gemma4:e4b        # standard (default)
-  ollama pull qwen3:14b         # smarter
+  ollama pull inkling-2-mini:26b-a5b  # smarter (needs Ollama >= 0.40.18)
   ollama pull gpt-oss:20b       # accurate
   ollama pull qwen4:35b-a3b     # more accurate (36 GB; runs across both GPUs)
   ```

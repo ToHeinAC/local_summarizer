@@ -24,13 +24,16 @@ MODELS: list[dict] = [
     },
     {
         "id": "smarter",
-        "tag": "qwen3:14b",
-        "label": {"de": "Klüger (qwen3:14b)", "en": "Smarter (qwen3:14b)"},
+        "tag": "inkling-2-mini:26b-a5b",
+        "label": {
+            "de": "Klüger (inkling-2-mini:26b-a5b)",
+            "en": "Smarter (inkling-2-mini:26b-a5b)",
+        },
         "speed": 1,
         "quality": 3,
         "note": {
-            "de": "Stärkere Schlussfolgerungen; langsamer.",
-            "en": "Stronger reasoning; slower.",
+            "de": "Denkt vor der Antwort kurz nach (26B MoE, 5B aktiv); langsamer.",
+            "en": "Thinks briefly before answering (26B MoE, 5B active); slower.",
         },
     },
     {
@@ -59,12 +62,12 @@ DEFAULT_MODEL_ID = "standard"
 # Context window (num_ctx) per Ollama tag: the largest that keeps the model
 # 100 % on one 24 GB RTX 4090 (pinned daemon, NUM_PARALLEL=1, measured
 # 2026-11-05). gemma4's sliding-window attention makes 128k cheap (7 GB in
-# total); qwen3:14b is capped by its trained window. qwen4:35b-a3b cannot fit
-# one card at all and runs split across both (see ollama_server.host_for).
+# total). inkling-2 stays at 64k: 128k leaves almost no room on the card.
+# qwen4:35b-a3b runs split across both cards (see ollama_server.host_for).
 # Unknown tags get the safe default.
 NUM_CTX: dict[str, int] = {
     "gemma4:e4b": 131072,
-    "qwen3:14b": 40960,
+    "inkling-2-mini:26b-a5b": 65536,
     "gpt-oss:20b": 131072,
     "qwen4:35b-a3b": 131072,
 }

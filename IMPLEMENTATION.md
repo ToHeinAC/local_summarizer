@@ -5,7 +5,7 @@ detail lives in [docs/](docs/). See [PRD.md](PRD.md) for goals and
 [AGENTS.md](AGENTS.md) for collaboration rules.
 
 ## Status
-All planned features implemented and tested (199 tests passing). End-to-end
+All planned features implemented and tested (200 tests passing). End-to-end
 verified against a live Ollama server, including OCR of a scanned PDF. The app
 does one thing: summarize a document.
 
@@ -153,7 +153,8 @@ of the agent and ingestion layers. Details: [docs/architecture.md](docs/architec
 - **Theme**: Forest palette (green/cream), Inter + Libre Baskerville, ported
   from the same repo. Colors are duplicated in `.streamlit/config.toml` and
   `theme.FOREST` and must stay in sync. See [docs/ui.md](docs/ui.md).
-- **Models**: `gemma4:e4b` (standard, default), `qwen3:14b` (smarter),
+- **Models**: `gemma4:e4b` (standard, default), `inkling-2-mini:26b-a5b`
+  (smarter; the only one that thinks, at `low`, replaced qwen3:14b on 2026-12-17),
   `gpt-oss:20b` (accurate), `qwen4:35b-a3b` (*Genauer*, 35B MoE). Schnell
   (lfm2.5), Qwen3.8 27B and the gemma4+Qwen3.8 hybrid were dropped on
   2026-12-09, and with them the `map_tag` path. Tags match `ollama list`.
