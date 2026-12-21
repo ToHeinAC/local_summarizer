@@ -37,14 +37,6 @@ MODELS: list[dict] = [
         },
     },
     {
-        "id": "accurate",
-        "tag": "gpt-oss:20b",
-        "label": {"de": "Genau (gpt-oss:20b)", "en": "Accurate (gpt-oss:20b)"},
-        "speed": 1,
-        "quality": 3,
-        "note": {"de": "Höchste Genauigkeit; am langsamsten.", "en": "Highest fidelity; slowest."},
-    },
-    {
         "id": "genauer",
         "tag": "qwen4:35b-a3b",
         "label": {"de": "Genauer (qwen4:35b-a3b)", "en": "More accurate (qwen4:35b-a3b)"},
@@ -53,6 +45,20 @@ MODELS: list[dict] = [
         "note": {
             "de": "Größtes Modell (35B MoE, 3B aktiv); auf beide GPUs verteilt.",
             "en": "Largest model (35B MoE, 3B active); split across both GPUs.",
+        },
+    },
+    {
+        "id": "very_accurate",
+        "tag": "muse-glimmer-1.5:30b",
+        "label": {
+            "de": "Sehr genau (muse-glimmer-1.5:30b)",
+            "en": "Very accurate (muse-glimmer-1.5:30b)",
+        },
+        "speed": 1,
+        "quality": 3,
+        "note": {
+            "de": "Denkt gründlich nach (28B, xhigh); am langsamsten.",
+            "en": "Thinks thoroughly (28B, xhigh); slowest.",
         },
     },
 ]
@@ -64,12 +70,13 @@ DEFAULT_MODEL_ID = "standard"
 # 2026-11-05). gemma4's sliding-window attention makes 128k cheap (7 GB in
 # total). inkling-2 stays at 64k: 128k leaves almost no room on the card.
 # qwen4:35b-a3b runs split across both cards (see ollama_server.host_for).
+# muse-glimmer's 32k is a conservative guess, not measured yet.
 # Unknown tags get the safe default.
 NUM_CTX: dict[str, int] = {
     "gemma4:e4b": 131072,
     "inkling-2-mini:26b-a5b": 65536,
-    "gpt-oss:20b": 131072,
     "qwen4:35b-a3b": 131072,
+    "muse-glimmer-1.5:30b": 32768,
 }
 DEFAULT_NUM_CTX = 8192
 

@@ -154,8 +154,10 @@ of the agent and ingestion layers. Details: [docs/architecture.md](docs/architec
   from the same repo. Colors are duplicated in `.streamlit/config.toml` and
   `theme.FOREST` and must stay in sync. See [docs/ui.md](docs/ui.md).
 - **Models**: `gemma4:e4b` (standard, default), `inkling-2-mini:26b-a5b`
-  (smarter; the only one that thinks, at `low`, replaced qwen3:14b on 2026-12-17),
-  `gpt-oss:20b` (accurate), `qwen4:35b-a3b` (*Genauer*, 35B MoE). Schnell
+  (smarter, replaced qwen3:14b on 2026-12-17), `qwen4:35b-a3b` (*Genauer*, 35B MoE),
+  `muse-glimmer-1.5:30b` (*Sehr genau*, thinks at `xhigh`, `num_ctx` 32k unmeasured).
+  Every other model thinks at `low` (2026-12-21; speed and quality not re-measured).
+  `gpt-oss:20b` (accurate) was dropped on 2026-12-21. Schnell
   (lfm2.5), Qwen3.8 27B and the gemma4+Qwen3.8 hybrid were dropped on
   2026-12-09, and with them the `map_tag` path. Tags match `ollama list`.
   Uninstalled models are flagged in the UI. See [docs/models.md](docs/models.md).

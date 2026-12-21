@@ -6,8 +6,8 @@ wraps `ChatOllama`. All prompts are constants in `src/prompts.py`.
 ## Context window and prompt budget
 `make_llm` sets `num_ctx=models.num_ctx(tag)` — a per-model window measured to
 keep the model 100 % on one 24 GB RTX 4090 (see [models.md](models.md)) — and
-`num_predict=tools.num_predict(tag)` (6144; 16384 for Inkling, whose reasoning
-counts against it) as a guard against runaway repetition.
+`num_predict=tools.num_predict(tag)` (16384, since every model now thinks and
+the reasoning counts against it) as a guard against runaway repetition.
 gemma4:e4b gets the full **131072** tokens: its sliding-window attention keeps
 that at ~7 GB VRAM in total. The earlier blanket `num_ctx=8192` fixed a real
 slowdown (128k × `NUM_PARALLEL=4` on the shared daemon spilling across both

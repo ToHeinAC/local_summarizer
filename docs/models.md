@@ -7,8 +7,11 @@ installed on the local server.
 |---|---|---|---|---|
 | `standard` *(default)* | `gemma4:e4b` | Standard | 2 | 2 |
 | `smarter` | `inkling-2-mini:26b-a5b` | Klüger / Smarter | 1 | 3 |
-| `accurate` | `gpt-oss:20b` | Genau / Accurate | 1 | 3 |
 | `genauer` | `qwen4:35b-a3b` | Genauer / More accurate | 2 | 3 |
+| `very_accurate` | `muse-glimmer-1.5:30b` | Sehr genau / Very accurate | 1 | 3 |
+
+`gpt-oss:20b` (`accurate`) was dropped and `muse-glimmer-1.5:30b` (dense 28B,
+19 GB, thinks at `xhigh`) added on 2026-12-21.
 
 `qwen4:35b-a3b` (MoE, 3B active, 36 GB blob incl. vision projector) replaced
 `fast` (lfm2.5-1.2b), `qwen38` (Qwen3.8 27B) and the `hybrid`
@@ -31,10 +34,13 @@ StrlSchV, `detailed` template unless noted; one run per cell for the first three
 | tag | sent | tokens with `false` | tokens with `low` |
 |---|---|---|---|
 | `gemma4:e4b` | `false` | 2691 | 4524 (thinking is on/off only) |
-| `gpt-oss:20b` | `false` | 1406 (a trace of reasoning remains) | 3640 |
+| `gpt-oss:20b` (dropped 2026-12-21) | `false` | 1406 (a trace of reasoning remains) | 3640 |
 | `qwen4:35b-a3b` | `false` | 3074 | 9344 |
 | `inkling-2-mini:26b-a5b` | **`low`** | 9445; map notes: 16384, **empty answer** | 4819-9314 |
 
+Since 2026-12-21 every model is sent `low` (user decision; `REASONING`), with
+`NUM_PREDICT` raised from 6144 to 16384 to leave room for it, and
+`muse-glimmer-1.5:30b` is sent `xhigh` (its own default; not measured yet).
 Always send the field: omitted, qwen4 and Inkling think at `high`. Inkling
 cannot stop reasoning; `false` only hides it, and it still counts against
 `num_predict`. Its other settings:
@@ -63,7 +69,7 @@ qwen4, measured on the split daemon (both cards) on 2026-12-09:
 |---|---|---|---|
 | `gemma4:e4b` | 131072 | ~7.2 GB card total | trained max; sliding-window attention keeps KV small |
 | `inkling-2-mini:26b-a5b` | 65536 | ~20 GB | enough for a full prompt plus reasoning; 128k also loads but fills the card (~22 GB) |
-| `gpt-oss:20b` | 131072 | ~16 GB | trained max |
+| `muse-glimmer-1.5:30b` | 32768 | not measured | conservative guess; leaves ~35,800 source chars per chunk |
 | `qwen4:35b-a3b` | 131072 | ~23.5 GB over two cards (~14 GB each) | 100 % GPU; hybrid linear/full attention keeps KV small |
 
 The agent sizes its chunks from this window (see [agent.md](agent.md)); a test

@@ -4,11 +4,17 @@ from src import models
 
 
 def test_registry_holds_exactly_four_models():
-    """Schnell (lfm2.5), Qwen3.8 and Hybrid were dropped; qwen4 is "Genauer"."""
-    assert [m["id"] for m in models.list_models()] == ["standard", "smarter", "accurate", "genauer"]
+    """gpt-oss was dropped; qwen4 is "Genauer", muse-glimmer "Sehr genau"."""
+    ids = ["standard", "smarter", "genauer", "very_accurate"]
+    assert [m["id"] for m in models.list_models()] == ids
     genauer = models.get_model("genauer")
     assert genauer["tag"] == "qwen4:35b-a3b"
     assert genauer["label"]["de"].startswith("Genauer")
+    muse = models.get_model("very_accurate")
+    assert muse["tag"] == "muse-glimmer-1.5:30b"
+    assert muse["label"]["de"].startswith("Sehr genau")
+    assert models.num_ctx(muse["tag"]) == 32768
+    assert "gpt-oss:20b" not in models.NUM_CTX
 
 
 def test_default_model_exists():

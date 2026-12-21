@@ -6,19 +6,20 @@ from langchain_ollama import ChatOllama
 
 from src.models import num_ctx
 
-# Upper bound on one answer: the 2-page template is ~2000 tokens, map notes on
-# a 90k-char part reach ~3400. Guards against a runaway repetition loop.
-NUM_PREDICT = 6144
-# Thinking models (qwen4, gemma4, gpt-oss) otherwise spend thousands of hidden
-# tokens reasoning before answering: ~4x slower, and the budget can run out
-# mid-thought, leaving an empty answer. Summarizing needs no chain of thought.
-REASONING = False
+# Upper bound on one answer, hidden reasoning included: the 2-page template is
+# ~2000 tokens, map notes on a 90k-char part reach ~3400, and "low" reasoning
+# adds up to ~6000 more (docs/models.md). Guards against a repetition loop.
+NUM_PREDICT = 16384
+# Every model thinks briefly (user decision 2026-12-21). Always send the field:
+# omitted, qwen4 and Inkling think at "high".
+REASONING = "low"
 # Models that need other settings. Inkling 2 cannot stop reasoning: False only
 # hides it, and one run burned 16k hidden tokens for an empty answer. "low" needs
 # room for the reasoning in num_predict and the model card's temperature 1.0 (at
 # 0.2, 4 of 8 runs looped into the limit; at 1.0, 0 of 10). See docs/models.md.
 OVERRIDES: dict[str, dict] = {
     "inkling-2-mini:26b-a5b": {"reasoning": "low", "temperature": 1.0, "num_predict": 16384},
+    "muse-glimmer-1.5:30b": {"reasoning": "xhigh"},
 }
 # Ollama options ChatOllama has no field for. Inkling's shipped draft model costs
 # ~1.8 GB VRAM and slows German prose.
