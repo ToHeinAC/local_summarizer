@@ -34,7 +34,9 @@ def test_inkling_thinks_low_with_its_own_budget_and_no_draft(monkeypatch):
 def test_muse_glimmer_thinks_at_xhigh():
     llm = tools.make_llm("muse-glimmer-1.5:30b", "http://127.0.0.1:1")
     assert llm.reasoning == "xhigh"
-    assert llm.num_ctx == 32768
+    assert llm.num_ctx == 65536
+    # xhigh reasoning alone filled 16384 tokens on a 43-page report's finalize.
+    assert llm.num_predict == tools.num_predict(llm.model) == 32768
     # The ollama client validates ``think``; 0.6.2 rejected "xhigh".
     from ollama._types import ChatRequest
 

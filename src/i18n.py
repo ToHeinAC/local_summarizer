@@ -177,6 +177,10 @@ STRINGS: dict[str, dict[str, str]] = {
     },
     "finalizing": {"de": "Schreibe finale Zusammenfassung", "en": "Writing final summary"},
     "done": {"de": "Fertig", "en": "Done"},
+    "empty_summary": {
+        "de": "Das Modell hat keine Zusammenfassung geliefert (Antwortlimit erreicht).",
+        "en": "The model returned no summary (answer limit reached).",
+    },
     "no_text": {
         "de": "Im Dokument wurde kein extrahierbarer Text gefunden.",
         "en": "No extractable text found in the document.",

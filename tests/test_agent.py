@@ -109,6 +109,14 @@ def test_empty_text_raises(recorder):
         agent.run(text="   ", template_id="bullets", model_id="standard")
 
 
+def test_empty_final_answer_raises(monkeypatch):
+    """A model that spends its whole budget on reasoning returns ""; say so."""
+    monkeypatch.setattr(agent, "make_llm", lambda *a, **k: object())
+    monkeypatch.setattr(agent, "run_prompt", lambda llm, prompt: "")
+    with pytest.raises(RuntimeError, match="keine Zusammenfassung"):
+        agent.run(text="A short document.", template_id="bullets", model_id="standard")
+
+
 def test_progress_reaches_completion(recorder):
     events: list[tuple[float, str]] = []
     agent.run(

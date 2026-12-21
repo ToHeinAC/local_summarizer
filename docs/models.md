@@ -40,7 +40,11 @@ StrlSchV, `detailed` template unless noted; one run per cell for the first three
 
 Since 2026-12-21 every model is sent `low` (user decision; `REASONING`), with
 `NUM_PREDICT` raised from 6144 to 16384 to leave room for it, and
-`muse-glimmer-1.5:30b` is sent `xhigh` (its own default; not measured yet).
+`muse-glimmer-1.5:30b` is sent `xhigh` (its own default) with `num_predict` 32768:
+at 16384 its finalize call on the 43-page 1509-09 report spent the whole budget
+on reasoning and returned an empty answer (`done_reason=length`, 2026-12-21).
+An empty final answer now raises (`i18n` key `empty_summary`) instead of
+finishing with a blank window.
 Always send the field: omitted, qwen4 and Inkling think at `high`. Inkling
 cannot stop reasoning; `false` only hides it, and it still counts against
 `num_predict`. Its other settings:
@@ -69,7 +73,7 @@ qwen4, measured on the split daemon (both cards) on 2026-12-09:
 |---|---|---|---|
 | `gemma4:e4b` | 131072 | ~7.2 GB card total | trained max; sliding-window attention keeps KV small |
 | `inkling-2-mini:26b-a5b` | 65536 | ~20 GB | enough for a full prompt plus reasoning; 128k also loads but fills the card (~22 GB) |
-| `muse-glimmer-1.5:30b` | 32768 | not measured | conservative guess; leaves ~35,800 source chars per chunk |
+| `muse-glimmer-1.5:30b` | 65536 | ~19.8 GB (2026-12-21) | room for 32k of `xhigh` reasoning; leaves ~76,800 source chars per part |
 | `qwen4:35b-a3b` | 131072 | ~23.5 GB over two cards (~14 GB each) | 100 % GPU; hybrid linear/full attention keeps KV small |
 
 The agent sizes its chunks from this window (see [agent.md](agent.md)); a test

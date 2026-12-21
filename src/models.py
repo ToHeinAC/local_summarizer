@@ -70,13 +70,13 @@ DEFAULT_MODEL_ID = "standard"
 # 2026-11-05). gemma4's sliding-window attention makes 128k cheap (7 GB in
 # total). inkling-2 stays at 64k: 128k leaves almost no room on the card.
 # qwen4:35b-a3b runs split across both cards (see ollama_server.host_for).
-# muse-glimmer's 32k is a conservative guess, not measured yet.
+# muse-glimmer: 64k = ~19.8 GB on one card (2026-12-21), room for 32k of reasoning.
 # Unknown tags get the safe default.
 NUM_CTX: dict[str, int] = {
     "gemma4:e4b": 131072,
     "inkling-2-mini:26b-a5b": 65536,
     "qwen4:35b-a3b": 131072,
-    "muse-glimmer-1.5:30b": 32768,
+    "muse-glimmer-1.5:30b": 65536,
 }
 DEFAULT_NUM_CTX = 8192
 

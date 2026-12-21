@@ -224,6 +224,8 @@ def _finalize(state: SummaryState, config) -> dict:
         content=content,
     )
     summary = run_prompt(_llm(state), prompt)
+    if not summary:  # e.g. the reasoning used up num_predict before the answer
+        raise RuntimeError(t("empty_summary", _lang(state)))
     _progress(config, 1.0, t("done", _lang(state)))
     return {"summary": summary}
 

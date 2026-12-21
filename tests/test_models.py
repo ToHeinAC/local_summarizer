@@ -13,7 +13,7 @@ def test_registry_holds_exactly_four_models():
     muse = models.get_model("very_accurate")
     assert muse["tag"] == "muse-glimmer-1.5:30b"
     assert muse["label"]["de"].startswith("Sehr genau")
-    assert models.num_ctx(muse["tag"]) == 32768
+    assert models.num_ctx(muse["tag"]) == 65536
     assert "gpt-oss:20b" not in models.NUM_CTX
 
 

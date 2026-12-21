@@ -19,7 +19,8 @@ REASONING = "low"
 # 0.2, 4 of 8 runs looped into the limit; at 1.0, 0 of 10). See docs/models.md.
 OVERRIDES: dict[str, dict] = {
     "inkling-2-mini:26b-a5b": {"reasoning": "low", "temperature": 1.0, "num_predict": 16384},
-    "muse-glimmer-1.5:30b": {"reasoning": "xhigh"},
+    # xhigh reasoning alone filled 16384 tokens in one finalize call.
+    "muse-glimmer-1.5:30b": {"reasoning": "xhigh", "num_predict": 32768},
 }
 # Ollama options ChatOllama has no field for. Inkling's shipped draft model costs
 # ~1.8 GB VRAM and slows German prose.
