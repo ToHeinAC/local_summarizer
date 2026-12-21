@@ -35,3 +35,8 @@ def test_muse_glimmer_thinks_at_xhigh():
     llm = tools.make_llm("muse-glimmer-1.5:30b", "http://127.0.0.1:1")
     assert llm.reasoning == "xhigh"
     assert llm.num_ctx == 32768
+    # The ollama client validates ``think``; 0.6.2 rejected "xhigh".
+    from ollama._types import ChatRequest
+
+    ChatRequest(model="m", think=llm.reasoning)
+

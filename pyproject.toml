@@ -9,7 +9,7 @@ dependencies = [
     "streamlit>=1.36",
     "langgraph>=0.2",
     "langchain-ollama>=0.2",
-    "ollama>=0.3",
+    "ollama>=0.6.5",  # 0.6.2 rejects think="xhigh"
     "python-dotenv>=1.0",
     "langdetect>=1.0.9",
     "pypdfium2>=4.0",
