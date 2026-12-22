@@ -20,7 +20,7 @@ import time
 
 import streamlit as st
 
-from src import agent, auth, export, ollama_client, ollama_server, theme, usage
+from src import agent, auth, export, extract, ollama_client, ollama_server, theme, usage
 from src.config import load_config
 from src.i18n import DEFAULT_LANG, LANGUAGE_NAMES, LANGUAGES, pick, t
 from src.models import DEFAULT_MODEL_ID, annotate_availability
@@ -270,6 +270,39 @@ def _downloads(summary: str, stem: str, lang: str) -> None:
         )
 
 
+@st.cache_data(show_spinner=False, max_entries=8)
+def _measure(name: str, data: bytes) -> tuple[int, int]:
+    return extract.measure(name, data)
+
+
+def _upload_check(uploaded, model: dict, lang: str) -> bool:
+    """Say whether ``model`` can summarize the upload; False only if it cannot.
+
+    Predicts the run (``agent.plan``) from the text length, without an LLM call.
+    A file that cannot be read here is not blocked: the run reports its error.
+    """
+    try:
+        chars, scanned = _measure(uploaded.name, uploaded.getvalue())
+    except Exception as exc:  # e.g. a damaged PDF
+        st.info(t("check_unreadable", lang, error=exc))
+        return True
+    if not chars and not scanned:
+        st.error(t("check_empty", lang))
+        return False
+    total = chars + scanned * extract.SCANNED_PAGE_CHARS
+    plan = agent.plan(total, model["tag"])
+    size = f"{total:,}".replace(",", "." if lang == "de" else ",")
+    name = pick(model["label"], lang)
+    note = t("check_scanned", lang, n=scanned) if scanned else ""
+    if plan["reduce"]:
+        st.warning(t("check_reduce", lang, size=size, model=name, parts=plan["parts"]) + note)
+    else:
+        one = plan["parts"] == 1
+        parts = t("check_one_part", lang) if one else t("check_parts", lang, n=plan["parts"])
+        st.success(t("check_ok", lang, size=size, parts=parts, model=name) + note)
+    return True
+
+
 def _main_panel(lang: str) -> None:
     st.caption(t("intro_hint", lang))
     st.markdown("---")
@@ -298,7 +331,8 @@ def _main_panel(lang: str) -> None:
 
     uploaded = st.file_uploader(t("upload_document", lang), type=ACCEPTED)
 
-    disabled = uploaded is None or not model["installed"]
+    possible = uploaded is not None and _upload_check(uploaded, model, lang)
+    disabled = not possible or not model["installed"]
     if st.button(t("summarize_button", lang), type="primary", disabled=disabled):
         _run(uploaded, opts, model, lang)
 

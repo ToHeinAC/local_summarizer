@@ -16,6 +16,8 @@ from src.i18n import DEFAULT_LANG, t
 from src.md_convert import ProgressCb
 
 SUPPORTED_EXTENSIONS = (".pdf", ".docx", ".txt", ".md")
+# OCR text per scanned page, for the upload check (StrlSchV: ~2.9k per page).
+SCANNED_PAGE_CHARS = 3000
 
 
 class UnsupportedFileError(ValueError):
@@ -56,12 +58,28 @@ def to_markdown(
     elif ext in (".txt", ".md"):
         text = data.decode("utf-8", errors="replace")
     else:
-        raise UnsupportedFileError(
-            t(
-                "unsupported_file",
-                lang,
-                ext=ext or filename,
-                supported=", ".join(SUPPORTED_EXTENSIONS),
-            )
-        )
+        raise _unsupported(filename, lang)
     return text.strip()
+
+
+def measure(filename: str, data: bytes, lang: str = DEFAULT_LANG) -> tuple[int, int]:
+    """(characters of text, scanned PDF pages) for the upload check.
+
+    No LLM call and no page rendering, so it is quick even for long PDFs.
+    Scanned pages contribute no characters: their text exists only after OCR.
+    """
+    ext = _extension(filename)
+    if ext == ".pdf":
+        return md_convert.measure_pdf(data)
+    if ext == ".docx":
+        return len(md_convert.docx_to_markdown(data).strip()), 0
+    if ext in (".txt", ".md"):
+        return len(data.decode("utf-8", errors="replace").strip()), 0
+    raise _unsupported(filename, lang)
+
+
+def _unsupported(filename: str, lang: str) -> UnsupportedFileError:
+    ext = _extension(filename)
+    return UnsupportedFileError(
+        t("unsupported_file", lang, ext=ext or filename, supported=", ".join(SUPPORTED_EXTENSIONS))
+    )

@@ -129,6 +129,14 @@ Edges: `ingest→chunk→map`, then conditional `map→reduce|finalize`,
 `INGEST_SHARE` is the conversion's slice of the progress bar. Conversion is now
 the dominant cost for PDFs (one LLM call per page), which is why it gets 40%.
 
+### Upload check (`agent.plan`)
+`plan(chars, tag) -> {"parts", "reduce"}` predicts a run without an LLM call:
+one part if `chars` fits `input_chars(tag)`, else the same part count
+`split_text` cuts; `reduce` if `parts × NOTES_CHARS_PER_PART` (15000, measured
+8–17k per part) exceeds the budget. Checked against the real runs: StrlSchV
+(530k chars) → 5 parts, no reduce; 1509-09 → one pass. The UI shows it on
+upload, see [ui.md](ui.md).
+
 ### Empty answers raise
 Every LLM call goes through `agent._ask`, which raises `RuntimeError`
 (`i18n` key `empty_summary`) on an empty answer — typically a thinking model

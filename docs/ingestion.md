@@ -57,6 +57,12 @@ negligible. Measured ~1.9× on a 6-page digital PDF once enabled.
 full GPU. Skipped when no page was OCR'd — otherwise the model would be loaded
 just to be evicted.
 
+## Measuring for the upload check
+`extract.measure(filename, data) -> (chars, scanned_pages)` (PDF:
+`md_convert.measure_pdf`) reads only the text layer — no rendering, no LLM —
+so the UI can predict a run right after upload. Scanned pages add no characters
+here; the UI estimates them at `SCANNED_PAGE_CHARS`.
+
 ## DOCX → Markdown
 Walks the document body in order, mapping `Heading 1..3` → `#`/`##`/`###`,
 bullet/number styles → `-`/`1.`, and tables → Markdown tables. No LLM call.

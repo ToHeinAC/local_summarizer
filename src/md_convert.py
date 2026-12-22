@@ -64,6 +64,24 @@ def iter_pdf_pages(data: bytes, dpi: int) -> Iterator[tuple[str, object]]:
             yield "image", page.render(scale=scale).to_pil()
 
 
+def measure_pdf(data: bytes) -> tuple[int, int]:
+    """(characters of text layer, scanned pages): no rendering, no LLM call."""
+    import pypdfium2 as pdfium
+
+    chars = scanned = 0
+    pdf = pdfium.PdfDocument(data)
+    try:
+        for page in pdf:
+            text = clean_page_text(page.get_textpage().get_text_range())
+            if len(text) >= TEXT_THRESHOLD:
+                chars += len(text)
+            else:
+                scanned += 1
+    finally:
+        pdf.close()
+    return chars, scanned
+
+
 def _pdf_page_count(data: bytes) -> int:
     import pypdfium2 as pdfium
 

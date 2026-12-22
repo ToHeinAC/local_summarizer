@@ -49,6 +49,8 @@ BRIEF_CHARS = 20000  # title pages + table of contents + introduction
 # Note sets combined per reduce call. 8 (96k chars) made muse-glimmer reason
 # past its 32k-token limit and return nothing; see docs/agent.md.
 REDUCE_BATCH = 4
+# Notes one part yields, for the upload check (measured 8-17k chars, 2026-12-22).
+NOTES_CHARS_PER_PART = 15000
 INGEST_SHARE = 0.40  # progress budget for the file -> Markdown conversion
 
 ProgressFn = Callable[[float, str], None]
@@ -104,6 +106,19 @@ def split_text(text: str, size: int, overlap: int = CHUNK_OVERLAP) -> list[str]:
         end = cut + 1 if cut != -1 else end
         chunks.append(text[start:end])
         start = end - overlap
+
+
+def plan(chars: int, tag: str) -> dict:
+    """Predict a run on ``chars`` of text: its parts and whether reduce runs.
+
+    Mirrors ``_chunk`` and ``_needs_reduce`` without any LLM call; the notes
+    are estimated at ``NOTES_CHARS_PER_PART`` each.
+    """
+    budget = input_chars(tag)
+    if chars <= budget:
+        return {"parts": 1, "reduce": False}
+    parts = math.ceil(chars / (budget - min(CHUNK_OVERLAP, budget // 4)))
+    return {"parts": parts, "reduce": parts * NOTES_CHARS_PER_PART > budget}
 
 
 def _progress(config, fraction: float, label: str) -> None:

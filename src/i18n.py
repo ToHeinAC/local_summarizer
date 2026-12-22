@@ -51,6 +51,32 @@ STRINGS: dict[str, dict[str, str]] = {
         "de": "Geschwindigkeit {speed}  Qualität {quality}",
         "en": "Speed {speed}  Quality {quality}",
     },
+    "check_ok": {
+        "de": "Zusammenfassung möglich: {size} Zeichen, {parts} mit {model}.",
+        "en": "Summary possible: {size} characters, {parts} with {model}.",
+    },
+    "check_reduce": {
+        "de": "Zusammenfassung möglich, aber riskant: {size} Zeichen ergeben mit {model} "
+        "{parts} Teile, deren Notizen erst zusammengeführt werden müssen. Dieser Schritt "
+        "kann am Antwortlimit scheitern oder Details verlieren.",
+        "en": "Summary possible, but risky: with {model}, {size} characters make {parts} "
+        "parts whose notes must be merged first. That step can hit the answer limit or "
+        "lose detail.",
+    },
+    "check_empty": {
+        "de": "Zusammenfassung nicht möglich: Im Dokument wurde kein Text gefunden.",
+        "en": "Summary not possible: no text found in the document.",
+    },
+    "check_unreadable": {
+        "de": "Datei konnte vorab nicht geprüft werden ({error}).",
+        "en": "The file could not be checked in advance ({error}).",
+    },
+    "check_scanned": {
+        "de": " Davon {n} gescannte Seite(n) (OCR, Länge geschätzt).",
+        "en": " Includes {n} scanned page(s) (OCR, length estimated).",
+    },
+    "check_one_part": {"de": "ein Durchgang", "en": "a single pass"},
+    "check_parts": {"de": "{n} Teile", "en": "{n} parts"},
     "not_installed": {
         "de": "`{tag}` ist nicht installiert. Ausführen: `ollama pull {tag}`",
         "en": "`{tag}` is not installed. Run: `ollama pull {tag}`",

@@ -216,3 +216,16 @@ def test_focus_reaches_every_map_call_and_the_finalize(recorder, small_budget):
 def test_no_focus_adds_no_focus_block(recorder):
     agent.run(text="A short document.", template_id="bullets", model_id="standard", focus="   ")
     assert "FOCUS" not in recorder[0]
+
+
+def test_plan_matches_the_real_split(small_budget):
+    """The upload check predicts the parts the run will cut."""
+    assert agent.plan(5000, "gemma4:e4b") == {"parts": 1, "reduce": False}
+    plan = agent.plan(15000, "gemma4:e4b")
+    assert plan["parts"] == len(agent.split_text("A" * 15000, 6000))
+    assert plan["reduce"]  # 3 parts of ~15k-char notes overflow 6000
+
+
+def test_plan_needs_no_reduce_for_the_strlschv_on_muse():
+    """Measured 2026-12-22: 530k chars of text layer, 5 parts, notes fit finalize."""
+    assert agent.plan(530305, "muse-glimmer-1.5:30b") == {"parts": 5, "reduce": False}

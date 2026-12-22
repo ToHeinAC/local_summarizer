@@ -375,3 +375,32 @@ def test_usage_statistics_are_for_t_hein_only(anon, tmp_path):
 
 def test_usage_statistics_without_a_log_say_so(at):
     assert any("Noch keine Nutzungsdaten" in i.value for i in at.info)
+
+
+def _summarize_button(at):
+    return next(b for b in at.button if b.label == "Zusammenfassen")
+
+
+def test_upload_check_says_a_summary_is_possible(at):
+    at.file_uploader[0].set_value(("r.txt", b"Ein kurzer Bericht. " * 50, "text/plain")).run()
+    assert any("möglich" in s.value for s in at.success)
+    assert not _summarize_button(at).disabled
+
+
+def test_upload_check_blocks_a_document_without_text(at):
+    at.file_uploader[0].set_value(("r.txt", b"   ", "text/plain")).run()
+    assert any("nicht möglich" in e.value for e in at.error)
+    assert _summarize_button(at).disabled
+
+
+def test_upload_check_warns_when_notes_must_be_merged(at, monkeypatch):
+    monkeypatch.setattr("src.agent.plan", lambda chars, tag: {"parts": 9, "reduce": True})
+    at.file_uploader[0].set_value(("r.txt", b"Text. " * 50, "text/plain")).run()
+    assert any("9 Teile" in w.value for w in at.warning)
+    assert not _summarize_button(at).disabled
+
+
+def test_upload_check_does_not_block_an_unreadable_file(at):
+    at.file_uploader[0].set_value(SAMPLE_UPLOAD).run()  # not a real PDF
+    assert any("nicht geprüft" in i.value for i in at.info)
+    assert not _summarize_button(at).disabled

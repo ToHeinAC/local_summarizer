@@ -5,7 +5,7 @@ detail lives in [docs/](docs/). See [PRD.md](PRD.md) for goals and
 [AGENTS.md](AGENTS.md) for collaboration rules.
 
 ## Status
-All planned features implemented and tested (204 tests passing). End-to-end
+All planned features implemented and tested (212 tests passing). End-to-end
 verified against a live Ollama server, including OCR of a scanned PDF. The app
 does one thing: summarize a document.
 
@@ -195,6 +195,11 @@ of the agent and ingestion layers. Details: [docs/architecture.md](docs/architec
   whether, where and how the document addresses the focus, then weights the
   template towards it. Empty (the default) = the prompts are unchanged. See
   [docs/agent.md](docs/agent.md).
+- **Upload check**: right after upload the UI says whether the chosen model can
+  summarize the file — possible (single pass / N parts), possible but risky
+  (notes must be merged), or not possible (no text; button disabled). A
+  prediction from the text length (`extract.measure` → `agent.plan`), no LLM
+  call. See [docs/ui.md](docs/ui.md).
 - **Four report types**: Executive Summary (½ page), Stichpunkte (1 page),
   Ausführlich mit Referenzen (2 pages), Maßnahmen (1 page); lengths are given
   to the LLM as word counts. See [docs/templates.md](docs/templates.md).

@@ -145,9 +145,17 @@ The main area is one panel — no tabs. Top to bottom:
    (`.st-key-focus_box details`) give it a 3px `primary` border, a light green
    background and a soft green halo (`FOREST["halo"]`). Its text goes to
    `agent.run(focus=...)`, see [agent.md](agent.md). Then a `---` divider;
-4. a file uploader accepting **PDF/DOCX/TXT/MD**;
-5. one primary **Zusammenfassen** button (disabled until a file is uploaded and
-   the chosen model is installed).
+4. a file uploader accepting **PDF/DOCX/TXT/MD**, and below it the **upload
+   check** (`app._upload_check`): green *Zusammenfassung möglich* (characters,
+   single pass or N parts, model), yellow *möglich, aber riskant* when the notes
+   would have to be merged (reduce — the step that failed with muse-glimmer at
+   64k), red *nicht möglich* when the file has no text. Scanned PDF pages are
+   counted at `extract.SCANNED_PAGE_CHARS` (3000) and mentioned. A file it cannot
+   read gets a neutral info line and is not blocked. It is a prediction from the
+   text length (`extract.measure` → `agent.plan`), no LLM call, ~0.2 s for 184
+   pages, cached per file; it re-evaluates when the model changes;
+5. one primary **Zusammenfassen** button (disabled until a file is uploaded, the
+   chosen model is installed and the check did not say *nicht möglich*).
 
 The model selector lives in the main panel (not the sidebar), next to the
 precision selectbox it pairs with.

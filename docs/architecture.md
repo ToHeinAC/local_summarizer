@@ -16,10 +16,10 @@ the same way `models.py` already queries `GET /api/tags` over `urllib`.
    collects the model, the precision (LLM-Markdown) selectbox, the uploaded document,
    the summary language and the template, and one **Zusammenfassen** button calls
    `agent.run(filename=..., data=..., fast=...)` — conversion runs *inside* that
-   call, so the UI never touches `extract` directly. The sidebar holds only an
+   call, so the UI never converts the file itself (it only measures it). The sidebar holds only an
    Advanced-options expander and the language/logout buttons. `theme.py` holds the Forest palette and
-   the injectable CSS. Calls `agent.run()` and `export.*`; never imports
-   LangChain. See [ui.md](ui.md).
+   the injectable CSS. Calls `agent.run()`, `export.*` and, for the upload check,
+   `extract.measure()` + `agent.plan()`; never imports LangChain. See [ui.md](ui.md).
 2. **Agent (`agent.py`, `tools.py`)** — the LangGraph state machine and the
    LangChain Ollama chat client. See [agent.md](agent.md).
 3. **Ingestion (`extract.py`, `md_convert.py`, `ollama_client.py`)** — file
