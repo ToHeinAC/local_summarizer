@@ -73,7 +73,7 @@ qwen4, measured on the split daemon (both cards) on 2026-12-09:
 |---|---|---|---|
 | `gemma4:e4b` | 131072 | ~7.2 GB card total | trained max; sliding-window attention keeps KV small |
 | `inkling-2-mini:26b-a5b` | 65536 | ~20 GB | enough for a full prompt plus reasoning; 128k also loads but fills the card (~22 GB) |
-| `muse-glimmer-1.5:30b` | 65536 | ~19.8 GB (2026-12-21) | room for 32k of `xhigh` reasoning; leaves ~76,800 source chars per part |
+| `muse-glimmer-1.5:30b` | 98304 | ~20.2 GB (2026-12-22; 64k: 19.8, 128k: 20.6) | full 108k-char part plus 32k of `xhigh` reasoning. At 64k (76.8k-char parts) the StrlSchV needed a reduce whose first call hit the limit and truncated; at 96k: 5 parts, no reduce, 13 min |
 | `qwen4:35b-a3b` | 131072 | ~23.5 GB over two cards (~14 GB each) | 100 % GPU; hybrid linear/full attention keeps KV small |
 
 The agent sizes its chunks from this window (see [agent.md](agent.md)); a test

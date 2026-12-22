@@ -178,8 +178,8 @@ STRINGS: dict[str, dict[str, str]] = {
     "finalizing": {"de": "Schreibe finale Zusammenfassung", "en": "Writing final summary"},
     "done": {"de": "Fertig", "en": "Done"},
     "empty_summary": {
-        "de": "Das Modell hat keine Zusammenfassung geliefert (Antwortlimit erreicht).",
-        "en": "The model returned no summary (answer limit reached).",
+        "de": "Das Modell hat eine leere Antwort geliefert (Antwortlimit erreicht); es wurde keine Zusammenfassung erstellt.",
+        "en": "The model returned an empty answer (answer limit reached); no summary was written.",
     },
     "no_text": {
         "de": "Im Dokument wurde kein extrahierbarer Text gefunden.",

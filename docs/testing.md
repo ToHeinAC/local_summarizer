@@ -3,7 +3,7 @@
 Run: `uv run pytest`. Tests are fully offline — the summarizer LLM, the
 conversion/OCR calls, the model-availability query and GPU/daemon discovery
 (`nvidia-smi`, `ollama serve`) are all monkeypatched, so no Ollama server, GPU
-or network is required. 202 tests total.
+or network is required. 204 tests total.
 
 | File | Covers |
 |---|---|

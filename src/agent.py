@@ -46,7 +46,9 @@ CHARS_PER_TOKEN = 3.3
 MIN_CHARS_PER_TOKEN = 2.5
 CHUNK_OVERLAP = 1000
 BRIEF_CHARS = 20000  # title pages + table of contents + introduction
-REDUCE_BATCH = 8  # note sets combined per hierarchical reduce step
+# Note sets combined per reduce call. 8 (96k chars) made muse-glimmer reason
+# past its 32k-token limit and return nothing; see docs/agent.md.
+REDUCE_BATCH = 4
 INGEST_SHARE = 0.40  # progress budget for the file -> Markdown conversion
 
 ProgressFn = Callable[[float, str], None]
@@ -166,19 +168,29 @@ def _map(state: SummaryState, config) -> dict:
     llm = _llm(state)
     lang = _lang(state)
     _progress(config, 0.43, t("overview", lang))
-    brief = run_prompt(llm, BRIEF_PROMPT.format(head=state["text"][:BRIEF_CHARS]))
+    brief = _ask(state, llm, BRIEF_PROMPT.format(head=state["text"][:BRIEF_CHARS]))
     focus = MAP_FOCUS.format(focus=state["focus"]) if state.get("focus") else ""
     summaries: list[str] = []
     total = len(chunks)
     for i, chunk in enumerate(chunks, start=1):
         prompt = MAP_PROMPT.format(part=i, total=total, brief=brief, focus=focus, chunk=chunk)
-        summaries.append(run_prompt(llm, prompt))
+        summaries.append(_ask(state, llm, prompt))
         _progress(config, 0.43 + 0.37 * i / total, t("map_section", lang, done=i, total=total))
     return {"chunk_summaries": summaries, "brief": brief}
 
 
 def _join(summaries: list[str]) -> str:
     return "\n\n---\n\n".join(summaries)
+
+
+def _ask(state: SummaryState, llm, prompt: str) -> str:
+    """``run_prompt``, but an empty answer raises: passed on, it once let
+    finalize write a summary from nothing. Typically the model's reasoning
+    used up ``num_predict`` before it answered."""
+    answer = run_prompt(llm, prompt)
+    if not answer:
+        raise RuntimeError(t("empty_summary", _lang(state)))
+    return answer
 
 
 def _reduce(state: SummaryState, config) -> dict:
@@ -189,7 +201,7 @@ def _reduce(state: SummaryState, config) -> dict:
     _progress(config, 0.85, t("reducing", _lang(state)))
     while len(summaries) > 1 and len(_join(summaries)) > budget:
         summaries = [
-            run_prompt(llm, REDUCE_PROMPT.format(summaries=_join(summaries[i : i + REDUCE_BATCH])))
+            _ask(state, llm, REDUCE_PROMPT.format(summaries=_join(summaries[i : i + REDUCE_BATCH])))
             for i in range(0, len(summaries), REDUCE_BATCH)
         ]
     return {"chunk_summaries": summaries}
@@ -223,9 +235,7 @@ def _finalize(state: SummaryState, config) -> dict:
         content_kind=kind,
         content=content,
     )
-    summary = run_prompt(_llm(state), prompt)
-    if not summary:  # e.g. the reasoning used up num_predict before the answer
-        raise RuntimeError(t("empty_summary", _lang(state)))
+    summary = _ask(state, _llm(state), prompt)
     _progress(config, 1.0, t("done", _lang(state)))
     return {"summary": summary}
 

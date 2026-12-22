@@ -50,9 +50,12 @@ min( (num_ctx - reserved) * MIN_CHARS_PER_TOKEN ,   # never truncated
    Recommendations and measures / Referenced documents) — exactly what the four
    templates draw on. Progress 0.43→0.80.
 4. **reduce** — only when the joined notes exceed `input_chars(final model)`;
-   merges them with `REDUCE_PROMPT` in batches of `REDUCE_BATCH=8` until they
+   merges them with `REDUCE_PROMPT` in batches of `REDUCE_BATCH=4` until they
    fit. With a 128k window this practically never runs (5 parts of notes ≈
-   60k chars). Progress 0.85.
+   60k chars); muse-glimmer's 64k window does reach it on the StrlSchV
+   (8 parts, 96k chars of notes). It was 8 until that one merge of all 8 note
+   sets made muse-glimmer reason through its whole 32k-token limit and return
+   nothing (2026-12-22). Progress 0.85.
 5. **finalize** — `FINALIZE_PROMPT` with the template `structure`, the target
    language, the overview (multi-part only), the focus (if set) and either the
    full document or all notes. Progress 0.90→1.0.
@@ -125,6 +128,13 @@ Edges: `ingest→chunk→map`, then conditional `map→reduce|finalize`,
 
 `INGEST_SHARE` is the conversion's slice of the progress bar. Conversion is now
 the dominant cost for PDFs (one LLM call per page), which is why it gets 40%.
+
+### Empty answers raise
+Every LLM call goes through `agent._ask`, which raises `RuntimeError`
+(`i18n` key `empty_summary`) on an empty answer — typically a thinking model
+whose reasoning used up `num_predict`. Before, an empty reduce answer was passed
+on, and finalize wrote a plausible 9k-char summary of the StrlSchV from a prompt
+holding only the 200-word overview. The UI shows the error instead of a summary.
 
 ## Language resolution
 `target_language="auto"` uses the detected source language; otherwise the

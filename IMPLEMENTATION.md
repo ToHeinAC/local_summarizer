@@ -5,7 +5,7 @@ detail lives in [docs/](docs/). See [PRD.md](PRD.md) for goals and
 [AGENTS.md](AGENTS.md) for collaboration rules.
 
 ## Status
-All planned features implemented and tested (202 tests passing). End-to-end
+All planned features implemented and tested (204 tests passing). End-to-end
 verified against a live Ollama server, including OCR of a scanned PDF. The app
 does one thing: summarize a document.
 
@@ -155,7 +155,7 @@ of the agent and ingestion layers. Details: [docs/architecture.md](docs/architec
   `theme.FOREST` and must stay in sync. See [docs/ui.md](docs/ui.md).
 - **Models**: `gemma4:e4b` (standard, default), `inkling-2-mini:26b-a5b`
   (smarter, replaced qwen3:14b on 2026-12-17), `qwen4:35b-a3b` (*Genauer*, 35B MoE),
-  `muse-glimmer-1.5:30b` (*Sehr genau*, thinks at `xhigh`, `num_ctx` 64k, `num_predict` 32k).
+  `muse-glimmer-1.5:30b` (*Sehr genau*, thinks at `xhigh`, `num_ctx` 96k, `num_predict` 32k).
   Every other model thinks at `low` (2026-12-21; speed and quality not re-measured).
   `gpt-oss:20b` (accurate) was dropped on 2026-12-21. Schnell
   (lfm2.5), Qwen3.8 27B and the gemma4+Qwen3.8 hybrid were dropped on

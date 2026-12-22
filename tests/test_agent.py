@@ -117,6 +117,34 @@ def test_empty_final_answer_raises(monkeypatch):
         agent.run(text="A short document.", template_id="bullets", model_id="standard")
 
 
+def test_empty_reduce_answer_raises(monkeypatch, small_budget):
+    """An empty merge once reached finalize, which then wrote from nothing."""
+    def answer(llm, prompt):
+        return "" if prompt.startswith("You are merging notes") else "N" * 5000
+
+    monkeypatch.setattr(agent, "make_llm", lambda *a, **k: object())
+    monkeypatch.setattr(agent, "run_prompt", answer)
+    with pytest.raises(RuntimeError, match="keine Zusammenfassung"):
+        agent.run(text="A" * 15000, template_id="bullets", model_id="standard")
+
+
+def test_reduce_merges_at_most_four_note_sets(monkeypatch, small_budget):
+    """A merge of eight long note sets made muse-glimmer reason past its limit."""
+    merged: list[int] = []
+
+    def answer(llm, prompt):
+        if prompt.startswith("You are merging notes"):
+            merged.append(prompt.count("N" * 100))
+            return "M" * 100
+        return "N" * 2000
+
+    monkeypatch.setattr(agent, "input_chars", lambda tag: 4000)
+    monkeypatch.setattr(agent, "make_llm", lambda *a, **k: object())
+    monkeypatch.setattr(agent, "run_prompt", answer)
+    agent.run(text="A" * 40000, template_id="bullets", model_id="standard")
+    assert merged and max(merged) <= 4 * 20
+
+
 def test_progress_reaches_completion(recorder):
     events: list[tuple[float, str]] = []
     agent.run(
